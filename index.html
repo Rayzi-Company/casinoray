@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAYGAME - Игровая платформа</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Дополнительные стили для игр */
+        .quick-play {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 30px;
+            border-radius: 20px;
+            margin: 40px auto;
+            max-width: 1200px;
+            text-align: center;
+        }
+
+        .quick-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-game {
+            background: linear-gradient(135deg, #6d28d9, #0ea5e9);
+            color: white;
+            border: none;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            min-width: 150px;
+        }
+
+        .btn-game:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(109, 40, 217, 0.4);
+        }
+
+        .btn-game i {
+            font-size: 2rem;
+        }
+
+        .balance-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            background: rgba(30, 41, 59, 0.8);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .btn-control {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-control:hover {
+            background: rgba(109, 40, 217, 0.3);
+        }
+
+        /* Стили для игрового контейнера */
+        #gameContainer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .game-window {
+            background: #1e293b;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #6d28d9;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .game-header {
+            background: linear-gradient(135deg, #6d28d9, #0ea5e9);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .game-header h2 {
+            color: white;
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .close-game {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: 0.3s;
+        }
+
+        .close-game:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(90deg);
+        }
+
+        .game-content {
+            padding: 30px;
+        }
+
+        .game-balance {
+            background: rgba(0,0,0,0.2);
+            padding: 15px 30px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #f59e0b;
+            border-radius: 0 0 18px 18px;
+        }
+
+        /* Стили для игр внутри контейнера */
+        .reels {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .reel {
+            width: 100px;
+            height: 100px;
+            background: #0f172a;
+            border: 3px solid #6d28d9;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .slot-controls {
+            margin: 30px 0;
+        }
+
+        .dice-container {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 30px 0;
+        }
+
+        .dice {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #6d28d9, #0ea5e9);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+
+        .win-text {
+            color: #10b981;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .lose-text {
+            color: #ef4444;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(0.5);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+
+        .win-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #10b981;
+            z-index: 10000;
+            pointer-events: none;
+            animation: floatUp 2s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="logo">
+            <i class="fas fa-gamepad"></i> RAYGAME
+        </div>
+        <div class="nav-links">
+            <a href="/" class="active">Главная</a>
+            <a href="#games">Игры</a>
+            <a href="#promo">Акции</a>
+            <a href="#support">Поддержка</a>
+        </div>
+        <div class="user-menu">
+            <div class="balance">
+                <i class="fas fa-wallet"></i>
+                Баланс: $<span id="balance">1000.00</span>
+            </div>
+            <button class="btn-login" onclick="showLogin()">Войти</button>
+            <button class="btn-register" onclick="showRegister()">Регистрация</button>
+        </div>
+    </nav>
+
+    <!-- Главный баннер -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>ИГРАЙ И ВЫИГРЫВАЙ С RAYGAME</h1>
+            <p>Моментальные выплаты • Лицензионные игры • Поддержка 24/7</p>
+            <div class="hero-buttons">
+                <button class="btn-primary" onclick="startPlaying()">
+                    <i class="fas fa-play"></i> Начать играть
+                </button>
+                <button class="btn-secondary" onclick="showDeposit()">
+                    <i class="fas fa-coins"></i> Пополнить баланс
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Статистика -->
+    <section class="stats">
+        <div class="stat-card">
+            <i class="fas fa-users"></i>
+            <h3>15,847</h3>
+            <p>Активных игроков</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-money-bill-wave"></i>
+            <h3>$2.1M</h3>
+            <p>Выплачено сегодня</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-history"></i>
+            <h3>1.2M</h3>
+            <p>Игр сыграно</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-bolt"></i>
+            <h3>< 60 сек</h3>
+            <p>Средняя выплата</p>
+        </div>
+    </section>
+
+    <!-- Популярные игры -->
+    <section id="games" class="games-section">
+        <h2><i class="fas fa-fire"></i> Популярные игры</h2>
+        <div class="games-grid">
+            <div class="game-card" onclick="playGame('slots')">
+                <div class="game-image">
+                    <i class="fas fa-slot-machine"></i>
+                </div>
+                <div class="game-content">
+                    <h3>🎰 RAY Slots</h3>
+                    <p>Классические слоты с джекпотом</p>
+                    <div class="game-meta">
+                        <span class="min-bet">От $1</span>
+                        <span class="rtp">RTP: 96.5%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="game-card" onclick="playGame('dice')">
+                <div class="game-image">
+                    <i class="fas fa-dice"></i>
+                </div>
+                <div class="game-content">
+                    <h3>🎲 RAY Dice</h3>
+                    <p>Бросок костей на удачу</p>
+                    <div class="game-meta">
+                        <span class="min-bet">От $0.5</span>
+                        <span class="rtp">RTP: 97%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="game-card" onclick="playGame('crash')">
+                <div class="game-image">
+                    <i class="fas fa-rocket"></i>
+                </div>
+                <div class="game-content">
+                    <h3>🚀 Crash</h3>
+                    <p>Успей вывести до краша</p>
+                    <div class="game-meta">
+                        <span class="min-bet">От $1</span>
+                        <span class="rtp">RTP: 95%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="game-card" onclick="playGame('blackjack')">
+                <div class="game-image">
+                    <i class="fas fa-club"></i>
+                </div>
+                <div class="game-content">
+                    <h3>🃏 Blackjack</h3>
+                    <p>21 очко против дилера</p>
+                    <div class="game-meta">
+                        <span class="min-bet">От $5</span>
+                        <span class="rtp">RTP: 99.5%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Быстрые игры -->
+    <div class="quick-play">
+        <h3><i class="fas fa-bolt"></i> Быстрый старт</h3>
+        <p>Играйте прямо сейчас без регистрации</p>
+        <div class="quick-buttons">
+            <button class="btn-game" onclick="playSlots(10)">
+                <i class="fas fa-slot-machine"></i>
+                <span>Слоты ($10)</span>
+            </button>
+            <button class="btn-game" onclick="playDice(5)">
+                <i class="fas fa-dice"></i>
+                <span>Кости ($5)</span>
+            </button>
+            <button class="btn-game" onclick="playCrash(1)">
+                <i class="fas fa-rocket"></i>
+                <span>Crash ($1)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Панель управления балансом -->
+    <div class="balance-controls">
+        <button class="btn-control" onclick="addBalance(100)">
+            <i class="fas fa-plus"></i> +$100
+        </button>
+        <button class="btn-control" onclick="addBalance(500)">
+            <i class="fas fa-plus"></i> +$500
+        </button>
+        <button class="btn-control" onclick="resetGame()">
+            <i class="fas fa-redo"></i> Сброс
+        </button>
+    </div>
+
+    <!-- Игровой контейнер -->
+    <div id="gameContainer">
+        <!-- Контент игр загружается через JS -->
+    </div>
+
+    <!-- Модальные окна -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('loginModal')">&times;</span>
+            <h2><i class="fas fa-sign-in-alt"></i> Вход в RAYGAME</h2>
+            <div class="form-group">
+                <input type="text" id="loginInput" placeholder="Логин или Email" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="passwordInput" placeholder="Пароль" required>
+            </div>
+            <button class="btn-primary" onclick="login()">Войти</button>
+            <p class="form-footer">
+                Нет аккаунта? 
+                <a href="#" onclick="showRegisterForm()">Зарегистрироваться</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('registerModal')">&times;</span>
+            <h2><i class="fas fa-user-plus"></i> Регистрация</h2>
+            <div class="form-group">
+                <input type="text" id="regUsername" placeholder="Логин" required>
+            </div>
+            <div class="form-group">
+                <input type="email" id="regEmail" placeholder="Email" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="regPassword" placeholder="Пароль" required>
+            </div>
+            <div class="form-group">
+                <input type="password" id="regConfirmPassword" placeholder="Повторите пароль" required>
+            </div>
+            <button class="btn-primary" onclick="register()">Создать аккаунт</button>
+            <p class="form-footer">
+                Уже есть аккаунт? 
+                <a href="#" onclick="showLoginForm()">Войти</a>
+            </p>
+        </div>
+    </div>
+
+    <div id="depositModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="hideModal('depositModal')">&times;</span>
+            <h2><i class="fas fa-coins"></i> Пополнение баланса</h2>
+            <div class="deposit-methods">
+                <div class="method" onclick="selectMethod('crypto')">
+                    <i class="fab fa-bitcoin"></i>
+                    <span>Криптовалюта</span>
+                </div>
+                <div class="method" onclick="selectMethod('card')">
+                    <i class="fas fa-credit-card"></i>
+                    <span>Карта</span>
+                </div>
+                <div class="method" onclick="selectMethod('qiwi')">
+                    <i class="fas fa-wallet"></i>
+                    <span>QIWI</span>
+                </div>
+            </div>
+            <div class="amount-selector">
+                <h3>Выберите сумму:</h3>
+                <div class="amount-buttons">
+                    <button onclick="selectAmount(10)">$10</button>
+                    <button onclick="selectAmount(25)">$25</button>
+                    <button onclick="selectAmount(50)">$50</button>
+                    <button onclick="selectAmount(100)">$100</button>
+                </div>
+                <input type="number" id="customAmount" placeholder="Или введите сумму">
+            </div>
+            <button class="btn-primary" onclick="processDeposit()">Пополнить</button>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // ========== ОСНОВНЫЕ ПЕРЕМЕННЫЕ ==========
+        let gameBalance = 1000;
+        let currentUser = null;
+        let selectedDepositMethod = null;
+        let selectedDepositAmount = 0;
+
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            updateBalance();
+            
+            // Загружаем сохраненный баланс
+            const savedBalance = localStorage.getItem('raygame_balance');
+            if (savedBalance) {
+                gameBalance = parseFloat(savedBalance);
+                updateBalance();
+            }
+            
+            // Проверяем авторизацию
+            const savedUser = localStorage.getItem('raygame_user');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateUserUI();
+            }
+        });
+
+        // ========== БАЛАНС ==========
+        function updateBalance() {
+            document.getElementById('balance').textContent = gameBalance.toFixed(2);
+            localStorage.setItem('raygame_balance', gameBalance);
+        }
+
+        function addBalance(amount) {
+            gameBalance += amount;
+            updateBalance();
+            showNotification(`Баланс пополнен на $${amount}`, 'success');
+        }
+
+        function resetGame() {
+            gameBalance = 1000;
+            updateBalance();
+            showNotification('Игра сброшена', 'info');
+        }
+
+        // ========== ИГРЫ ==========
+        function playGame(gameType) {
+            switch(gameType) {
+                case 'slots':
+                    playSlots(10);
+                    break;
+                case 'dice':
+                    playDice(5);
+                    break;
+                case 'crash':
+                    playCrash(1);
+                    break;
+                default:
+                    showNotification('Игра в разработке', 'info');
+            }
+        }
+
+        function startPlaying() {
+            showNotification('Выберите игру из списка!', 'info');
+        }
+
+        // ========== СЛОТЫ ==========
+        function playSlots(bet = 10) {
+            if (!checkBalance(bet)) return;
+            
+            gameBalance -= bet;
+            updateBalance();
+            
+            showGameWindow('🎰 Слоты', createSlotsUI(bet));
+            
+            // Запускаем игру через секунду
+            setTimeout(() => {
+                spinSlots(bet);
+            }, 1000);
+        }
+
+        function createSlotsUI(bet) {
+            return `
+                <div class="slot-machine">
+                    <div class="reels">
+                        <div class="reel" id="reel1">🎰</div>
+                        <div class="reel" id="reel2">🎰</div>
+                        <div class="reel" id="reel3">🎰</div>
+                    </div>
+                    
+                    <div class="slot-controls">
+                        <div class="bet-control">
+                            <h4>Ставка: $${bet}</h4>
+                        </div>
+                        
+                        <div style="margin: 20px 0;">
+                            <button class="btn btn-primary" onclick="spinSlots(${bet})">
+                                <i class="fas fa-redo"></i> Крутить еще раз
+                            </button>
+                        </div>
+                        
+                        <div id="slotResult" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                            <p>Крутим барабаны...</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function spinSlots(bet) {
+            const symbols = ['🍒', '🍋', '🍊', '⭐', '🔔', '7️⃣', '💎'];
+            const resultDiv = document.getElementById('slotResult');
+            
+            if (!resultDiv) return;
+            
+            resultDiv.innerHTML = '<p>🎰 Вращение...</p>';
+            
+            // Анимация вращения
+            const reels = document.querySelectorAll('.reel');
+            let spins = 0;
+            const spinInterval = setInterval(() => {
+                reels.forEach(reel => {
+                    reel.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                });
+                spins++;
+                
+                if (spins > 20) {
+                    clearInterval(spinInterval);
+                    
+                    // Финальные значения
+                    const results = Array.from(reels).map(reel => reel.textContent);
+                    
+                    // Проверка выигрыша
+                    let winMultiplier = 0;
+                    let winMessage = '😔 Попробуйте еще раз!';
+                    
+                    if (results[0] === '7️⃣' && results[1] === '7️⃣' && results[2] === '7️⃣') {
+                        winMultiplier = 100;
+                        winMessage = '🎉 ДЖЕКПОТ! x100!';
+                    } else if (results[0] === results[1] && results[1] === results[2]) {
+                        winMultiplier = 10;
+                        winMessage = '🎊 Три в ряд! x10';
+                    } else if (results[0] === results[1] || results[1] === results[2]) {
+                        winMultiplier = 2;
+                        winMessage = '🎯 Две одинаковые! x2';
+                    }
+                    
+                    const winAmount = bet * winMultiplier;
+                    
+                    // Добавляем выигрыш
+                    if (winAmount > 0) {
+                        gameBalance += winAmount;
+                        updateBalance();
+                        showWinAnimation(winAmount);
+                    }
+                    
+                    // Показываем результат
+                    resultDiv.innerHTML = `
+                        <h3>Результат: ${results.join(' ')}</h3>
+                        <p>Ставка: $${bet}</p>
+                        <p>Выигрыш: $${winAmount}</p>
+                        <p class="${winAmount > 0 ? 'win-text' : 'lose-text'}">${winMessage}</p>
+                        <button class="btn btn-primary" onclick="spinSlots(${bet})" style="margin-top: 10px;">
+                            <i class="fas fa-redo"></i> Играть еще
+                        </button>
+                    `;
+                }
+            }, 100);
+        }
+
+        // ========== КОСТИ ==========
+        function playDice(bet = 5) {
+            if (!checkBalance(bet)) return;
+            
+            gameBalance -= bet;
+            updateBalance();
+            
+            showGameWindow('🎲 Кости', createDiceUI(bet));
+        }
+
+        function createDiceUI(bet) {
+            return `
+                <div class="dice-game">
+                    <div class="dice-container">
+                        <div class="dice" id="dice1">⚄</div>
+                        <div class="dice" id="dice2">⚃</div>
+                    </div>
+                    
+                    <div class="dice-controls">
+                        <div style="margin: 20px 0;">
+                            <h4>Ставка: $${bet}</h4>
+                            <p>Прогноз: Больше 7</p>
+                        </div>
+                        
+                        <button class="btn btn-primary" onclick="rollDice(${bet})">
+                            <i class="fas fa-dice"></i> Бросить кости
+                        </button>
+                        
+                        <div id="diceResult" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                            <p>Сделайте бросок!</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function rollDice(bet) {
+            const dice1 = document.getElementById('dice1');
+            const dice2 = document.getElementById('dice2');
+            const resultDiv = document.getElementById('diceResult');
+            
+            if (!resultDiv) return;
+            
+            resultDiv.innerHTML = '<p>🎲 Бросок...</p>';
+            
+            let rollCount = 0;
+            const rollInterval = setInterval(() => {
+                const diceValues = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+                dice1.textContent = diceValues[Math.floor(Math.random() * diceValues.length)];
+                dice2.textContent = diceValues[Math.floor(Math.random() * diceValues.length)];
+                rollCount++;
+                
+                if (rollCount > 15) {
+                    clearInterval(rollInterval);
+                    
+                    // Финальные значения
+                    const diceValue1 = parseInt(dice1.textContent);
+                    const diceValue2 = parseInt(dice2.textContent);
+                    const total = diceValue1 + diceValue2;
+                    
+                    // Проверка выигрыша (больше 7)
+                    const isWin = total > 7;
+                    const winMultiplier = isWin ? 1.95 : 0;
+                    const winAmount = bet * winMultiplier;
+                    
+                    // Добавляем выигрыш
+                    if (winAmount > 0) {
+                        gameBalance += winAmount;
+                        updateBalance();
+                        showWinAnimation(winAmount);
+                    }
+                    
+                    // Показываем результат
+                    resultDiv.innerHTML = `
+                        <h3>Результат: ${diceValue1} + ${diceValue2} = ${total}</h3>
+                        <p>Ставка: $${bet}</p>
+                        <p>Выигрыш: $${winAmount}</p>
+                        <p class="${isWin ? 'win-text' : 'lose-text'}">
+                            ${isWin ? '🎉 Вы выиграли!' : '😔 Вы проиграли'}
+                        </p>
+                        <button class="btn btn-primary" onclick="rollDice(${bet})" style="margin-top: 10px;">
+                            <i class="fas fa-dice"></i> Играть еще
+                        </button>
+                    `;
+                }
+            }, 100);
+        }
+
+        // ========== CRASH ==========
+        function playCrash(bet = 1) {
+            if (!checkBalance(bet)) return;
+            
+            gameBalance -= bet;
+            updateBalance();
+            
+            showGameWindow('🚀 Crash', createCrashUI(bet));
+        }
+
+        function createCrashUI(bet) {
+            return `
+                <div class="crash-game">
+                    <div style="text-align: center; margin: 20px 0;">
+                        <div style="font-size: 2rem; color: #f59e0b; margin: 20px 0;" id="crashMultiplier">1.00x</div>
+                        <div style="height: 4px; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); width: 0%; transition: width 0.1s;" id="crashLine"></div>
+                    </div>
+                    
+                    <div class="crash-controls">
+                        <div style="margin: 20px 0;">
+                            <h4>Ставка: $${bet}</h4>
+                            <p>Авто-выход: 2.00x</p>
+                        </div>
+                        
+                        <button class="btn btn-success" id="startCrash" onclick="startCrashGame(${bet})">
+                            <i class="fas fa-rocket"></i> Запустить
+                        </button>
+                        <button class="btn btn-warning" id="cashoutBtn" onclick="cashoutCrash()" disabled>
+                            <i class="fas fa-money-bill-wave"></i> Забрать
+                        </button>
+                        
+                        <div id="crashResult" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 10px;">
+                            <p>Нажмите "Запустить" чтобы начать</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let crashMultiplier = 1.0;
+        let crashInterval = null;
+
+        function startCrashGame(bet) {
+            document.getElementById('startCrash').disabled = true;
+            document.getElementById('cashoutBtn').disabled = false;
+            
+            const resultDiv = document.getElementById('crashResult');
+            resultDiv.innerHTML = '<p>🚀 Запуск...</p>';
+            
+            crashMultiplier = 1.0;
+            const multiplierDisplay = document.getElementById('crashMultiplier');
+            const line = document.getElementById('crashLine');
+            
+            crashInterval = setInterval(() => {
+                crashMultiplier += 0.01;
+                multiplierDisplay.textContent = crashMultiplier.toFixed(2) + 'x';
+                
+                const progress = Math.min((crashMultiplier - 1) / 10, 1);
+                line.style.width = (progress * 100) + '%';
+                
+                // Случайный краш
+                const crashChance = 0.01 * crashMultiplier;
+                if (Math.random() < crashChance) {
+                    endCrashGame(bet, false);
+                }
+            }, 100);
+        }
+
+        function cashoutCrash() {
+            const bet = 1; // Фиксированная ставка для демо
+            endCrashGame(bet, true);
+        }
+
+        function endCrashGame(bet, isCashout) {
+            clearInterval(crashInterval);
+            
+            document.getElementById('startCrash').disabled = false;
+            document.getElementById('cashoutBtn').disabled = true;
+            
+            const resultDiv = document.getElementById('crashResult');
+            
+            if (isCashout) {
+                const winAmount = bet * crashMultiplier;
+                gameBalance += winAmount;
+                updateBalance();
+                showWinAnimation(winAmount);
+                
+                resultDiv.innerHTML = `
+                    <h3 class="win-text">✅ Выведено на ${crashMultiplier.toFixed(2)}x!</h3>
+                    <p>Выигрыш: $${winAmount.toFixed(2)}</p>
+                    <button class="btn btn-primary" onclick="startCrashGame(1)" style="margin-top: 10px;">
+                        <i class="fas fa-redo"></i> Играть еще
+                    </button>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <h3 class="lose-text">💥 Краш на ${crashMultiplier.toFixed(2)}x!</h3>
+                    <p>Ставка: $${bet} потеряна</p>
+                    <button class="btn btn-primary" onclick="startCrashGame(1)" style="margin-top: 10px;">
+                        <i class="fas fa-redo"></i> Играть еще
+                    </button>
+                `;
+            }
+        }
+
+        // ========== ОБЩИЕ ФУНКЦИИ ==========
+        function checkBalance(amount) {
+            if (gameBalance < amount) {
+                showNotification('Недостаточно средств!', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function showGameWindow(title, content) {
+            const container = document.getElementById('gameContainer');
+            container.innerHTML = `
+                <div class="game-window">
+                    <div class="game-header">
+                        <h2>${title}</h2>
+                        <button class="close-game" onclick="closeGame()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="game-content">
+                        ${content}
+                    </div>
+                    <div class="game-balance">
+                        <span>Баланс: $${gameBalance.toFixed(2)}</span>
+                    </div>
+                </div>
+            `;
+            container.style.display = 'flex';
+        }
+
+        function closeGame() {
+            document.getElementById('gameContainer').style.display = 'none';
+        }
+
+        function showWinAnimation(amount) {
+            const animation = document.createElement('div');
+            animation.className = 'win-animation';
+            animation.textContent = `+$${amount.toFixed(2)}`;
+            document.body.appendChild(animation);
+            
+            setTimeout(() => {
+                animation.remove();
+            }, 2000);
+        }
+
+        // ========== МОДАЛЬНЫЕ ОКНА ==========
+        function showLogin() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+
+        function showRegister() {
+            document.getElementById('registerModal').style.display = 'block';
+        }
+
+        function showDeposit() {
+            document.getElementById('depositModal').style.display = 'block';
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function showLoginForm() {
+            hideModal('registerModal');
+            showLogin();
+        }
+
+        function showRegisterForm() {
+            hideModal('loginModal');
+            showRegister();
+        }
+
+        // ========== АВТОРИЗАЦИЯ ==========
+        function login() {
+            const login = document.getElementById('loginInput').value;
+            const password = document.getElementById('passwordInput').value;
+            
+            if (!login || !password) {
+                showNotification('Заполните все поля', 'error');
+                return;
+            }
+            
+            // Демо-авторизация
+            currentUser = {
+                id: 1,
+                username: login,
+                email: login + '@demo.com'
+            };
+            
+            localStorage.setItem('raygame_user', JSON.stringify(currentUser));
+            
+            showNotification('Успешный вход!', 'success');
+            hideModal('loginModal');
+            updateUserUI();
+        }
+
+        function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            
+            if (!username || !email || !password || !confirmPassword) {
+                showNotification('Заполните все поля', 'error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('Пароли не совпадают', 'error');
+                return;
+            }
+            
+            // Демо-регистрация
+            currentUser = {
+                id: Date.now(),
+                username: username,
+                email: email
+            };
+            
+            localStorage.setItem('raygame_user', JSON.stringify(currentUser));
+            addBalance(10); // Бонус за регистрацию
+            
+            showNotification('Регистрация успешна! +$10 бонус', 'success');
+            hideModal('registerModal');
+            updateUserUI();
+        }
+
+        function updateUserUI() {
+            if (currentUser) {
+                document.querySelector('.btn-login').style.display = 'none';
+                document.querySelector('.btn-register').style.display = 'none';
+                
+                const userMenu = document.querySelector('.user-menu');
+                userMenu.innerHTML = `
+                    <div class="balance">
+                        <i class
